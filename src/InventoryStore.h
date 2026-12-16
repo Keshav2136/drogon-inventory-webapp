@@ -68,6 +68,18 @@ class InventoryStore {
         for (const auto& p : products_) total += p.priceCents * p.stock;
         return total;
     }
+    // Hydrate one persisted product at startup (Postgres load); keeps its id.
+    bool load(const Product& product) {
+        if (product.id <= 0 ||
+            !valid(product.sku, product.name, product.priceCents, product.stock))
+            return false;
+        std::lock_guard<std::mutex> lock(mu_);
+        for (const auto& p : products_)
+            if (p.id == product.id || p.sku == product.sku) return false;
+        products_.push_back(product);
+        if (product.id >= nextId_) nextId_ = product.id + 1;
+        return true;
+    }
     static bool valid(const std::string& sku, const std::string& name,
                       long long priceCents, long long stock) {
         return !sku.empty() && sku.size() <= 64 && !name.empty() &&
