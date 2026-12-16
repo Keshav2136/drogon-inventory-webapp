@@ -1,59 +1,27 @@
-# Drogon Inventory API
+# Inventory API (C++ / Drogon)
 
-![C++](https://img.shields.io/badge/C%2B%2B-00599C?style=for-the-badge&logo=cplusplus&logoColor=white)
+Drogon 1.9 / C++17 inventory REST API. Prices are integer cents.
+Store logic is a pure header (`src/InventoryStore.h`, thread-safe,
+no Drogon dependency) with its own test. SKU is unique and stock
+adjustments are atomic: a delta that would take stock below zero
+is rejected with 409 and changes nothing.
 
-A C++ REST API built with the Drogon framework for inventory management — tracking products and stock levels through REST endpoints.
-
-## 🛠️ Tech Stack
-- C++17
-- Drogon framework
-- CMake
-- REST APIs
-
-## 📦 Project Archive
-The full source code is provided in `drogon-inventory-api.zip` in this repository. Download and unzip it to explore or run the project.
-
-## 🚀 Getting Started
-
-### Prerequisites
-- C++17 compiler (GCC or Clang)
-- CMake 3.5 or newer
-- Drogon framework and its dependencies (Jsoncpp, OpenSSL, zlib) installed — see `CMakeLists.txt` in the archive for exact requirements
-
-### 1. Unzip the project
-```bash
-unzip drogon-inventory-api.zip
-cd drogon-inventory-api
-```
-If the extracted folder has a different name, `cd` into that folder (the one containing `CMakeLists.txt`).
-
-### 2. Build
-```bash
-cmake -S . -B build
-cmake --build build -j
+## Build and run
+```sh
+cmake -B build -DCMAKE_PREFIX_PATH=/path/to/drogon-install
+cmake --build build
+./build/store_test           # unit test
+./build/inventory_api 8085   # http://127.0.0.1:8085
 ```
 
-### 3. Run tests (if included)
-```bash
-ctest --test-dir build
-```
+## Endpoints
+- `GET /healthz`
+- `POST /products` `{"sku":"SKU-1","name":"Keyboard","price_cents":499900,"stock":10}` -> 201 (409 on duplicate SKU)
+- `GET /products?below=5` list, optionally only low stock
+- `GET|DELETE /products/{id}`
+- `POST /products/{id}/adjust` `{"delta":-3}` -> updated product, 409 if stock would go negative
+- `GET /inventory/value` -> total stock value in cents
 
-### 4. Run the application
-```bash
-./build/drogon-inventory-api
-```
-If the executable has a different name, run the binary produced in the `build` folder.
-
-### 5. Port
-The server listens on port **8080** by default:
-
-```
-http://localhost:8080
-```
-To use a different port, change the listener port in the application entry point (`main.cc`) or `config.json` if present, rebuild, and restart.
-
-## 👤 Author
-**Keshav Sharma** — Software Engineer
-- GitHub: https://github.com/Keshav2136
-- Portfolio: https://developer.fluxiondynamic.com
-- LinkedIn: https://www.linkedin.com/in/keshav2136
+## Honest limits
+Starter-grade: in-memory (lost on restart), no auth, binds 127.0.0.1
+only. Not production.
